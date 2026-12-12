@@ -26,9 +26,12 @@ except ImportError:
 
 DATA_DIR = Path(__file__).parent / "data"
 PLOTS_DIR = Path(__file__).parent / "visualizations"
+SEED = 42
+EPOCHS = 200  # with 15 epochs the model still predicted empty masks
 
 
 def run_pipeline():
+    np.random.seed(SEED)
     print("==================================================================")
     print("  AI-BASED MEDICAL IMAGE SEGMENTATION SYSTEM (U-NET)")
     print("==================================================================")
@@ -43,6 +46,7 @@ def run_pipeline():
     print(f"[*] Loaded dataset: {images.shape[0]} slices ({images.shape[1]}x{images.shape[2]})")
 
     if torch is not None:
+        torch.manual_seed(SEED)
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         print(f"[*] Training on device: {device}")
 
@@ -57,8 +61,8 @@ def run_pipeline():
         criterion = nn.BCELoss()
         optimizer = optim.Adam(model.parameters(), lr=1e-3)
 
-        print("[*] Training U-Net model for 15 epochs...")
-        for epoch in range(1, 16):
+        print(f"[*] Training U-Net model for {EPOCHS} epochs...")
+        for epoch in range(1, EPOCHS + 1):
             model.train()
             optimizer.zero_grad()
             preds = model(x_train)
@@ -66,8 +70,8 @@ def run_pipeline():
             loss.backward()
             optimizer.step()
 
-            if epoch % 5 == 0 or epoch == 1:
-                print(f"    Epoch [{epoch:02d}/15] - BCE Loss: {loss.item():.4f}")
+            if epoch % 50 == 0 or epoch == 1:
+                print(f"    Epoch [{epoch:03d}/{EPOCHS}] - BCE Loss: {loss.item():.4f}")
 
         # Validation
         model.eval()
@@ -104,6 +108,7 @@ def run_pipeline():
                 axes[i, 2].axis("off")
 
             plt.tight_layout()
+            PLOTS_DIR.mkdir(exist_ok=True)
             out_plot = PLOTS_DIR / "segmentation_results.png"
             plt.savefig(out_plot, dpi=150)
             plt.close()
